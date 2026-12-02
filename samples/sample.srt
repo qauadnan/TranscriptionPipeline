@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:10,000
+Welcome to the transcription pipeline demo. This service accepts audio in many formats, such as Wave, MP3, and M4A.
+
+2
+00:00:10,000 --> 00:00:16,000
+Long recordings are split into chunks at natural pauses, so no words are cut in half.
+
+3
+00:00:16,000 --> 00:00:25,000
+Each segment of the transcript comes back with a start and end time stamp, which makes it easy to build subtitles or search over the recording.

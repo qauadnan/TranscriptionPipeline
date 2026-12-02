@@ -1,0 +1,27 @@
+{
+  "source": "sample.wav",
+  "language": "en",
+  "duration": 25.455,
+  "model": "faster-whisper/base",
+  "text": "Welcome to the transcription pipeline demo. This service accepts audio in many formats, such as Wave, MP3, and M4A. Long recordings are split into chunks at natural pauses, so no words are cut in half. Each segment of the transcript comes back with a start and end time stamp, which makes it easy to build subtitles or search over the recording.",
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 10.0,
+      "text": "Welcome to the transcription pipeline demo. This service accepts audio in many formats, such as Wave, MP3, and M4A.",
+      "confidence": 0.896
+    },
+    {
+      "start": 10.0,
+      "end": 16.0,
+      "text": "Long recordings are split into chunks at natural pauses, so no words are cut in half.",
+      "confidence": 0.896
+    },
+    {
+      "start": 16.0,
+      "end": 25.0,
+      "text": "Each segment of the transcript comes back with a start and end time stamp, which makes it easy to build subtitles or search over the recording.",
+      "confidence": 0.896
+    }
+  ]
+}
