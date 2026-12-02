@@ -60,7 +60,7 @@ The Whisper model (about 150 MB for `base`) downloads automatically on first use
 | [transcriber/formats.py](transcriber/formats.py) | JSON, SRT, WebVTT and plain-text output |
 | [transcriber/cli.py](transcriber/cli.py) | Command-line interface with progress reporting |
 | [transcriber/api.py](transcriber/api.py) | FastAPI service: asynchronous jobs, upload validation, polling |
-| [tests/](tests/) | 20 tests: 5 real codecs, chunking edge cases, timestamp alignment and the API, all using a fake engine |
+| [tests/](tests/) | 21 tests: 5 real codecs, a damaged file, chunking edge cases, timestamp alignment and the API, all using a fake engine |
 
 ---
 
@@ -78,7 +78,8 @@ The Whisper model (about 150 MB for `base`) downloads automatically on first use
 - **A single decode path built on PyAV**, which wraps FFmpeg's libraries and ships its own FFmpeg build. WAV, MP3, M4A/AAC, FLAC, OGG/Opus, WebM, and even video files (MP4 or MOV, where the audio track is extracted) all go through the same code. There is no system dependency, and we don't shell out to an `ffmpeg` command.
 - **Normalisation:** every input is resampled to **16 kHz, mono, float32**, the format the model expects. Stereo is mixed down to mono, and sample rates of 44.1 or 48 kHz are resampled.
 - **Validated by decoding, not by extension or MIME type,** because both can be wrong. The API checks each upload as it arrives by opening it and decoding the first audio frame. A file that is not audio, is corrupt, or has no audio track is rejected straight away with **HTTP 415**, rather than being accepted and failing later. Error messages never include server file paths.
-- **Tested** by encoding a 44.1 kHz stereo signal into 5 real codecs and checking that each decodes to 16 kHz mono with the correct duration.
+- **Tolerant of damaged data:** a corrupt packet is skipped and logged, rather than failing the whole file, which is what the ffmpeg command-line tool does too. This came from a real WhatsApp voice note. WhatsApp adds non-audio data after the last MP3 frame, and the first version rejected the file because of it. A file that is *mostly* corrupt is still rejected.
+- **Tested** by encoding a 44.1 kHz stereo signal into 5 real codecs and checking that each decodes to 16 kHz mono with the correct duration. A further test copies the WhatsApp case by adding junk to the end of an MP3.
 
 ### Handling long audio files
 
@@ -102,6 +103,10 @@ Testing against real audio caught two bugs, and the unit tests now cover both:
 - **Confidence for each segment** (exp of the average token log-probability). Downstream systems can use it to flag segments for human review.
 - **Output formats:** JSON (structured, for APIs and search indexing), SRT and WebVTT (subtitles and video players), and plain text (for an LLM to summarise or feed into a RAG system).
 - The output records `model` and `language`, so you can always tell which model version produced a transcript.
+
+### Language detection on short clips
+
+On a 4-second English WhatsApp clip, the `base` model guessed Arabic, because a few seconds of audio isn't much to detect a language from. Passing `language=en` gave the right text ("Hello, hello, how are you?"). For this reason the API accepts an optional `language` parameter. A larger model (`small` or bigger) detects languages more reliably, but is slower.
 
 ### Known limitations and next steps
 

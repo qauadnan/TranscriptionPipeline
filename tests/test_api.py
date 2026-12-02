@@ -35,6 +35,7 @@ def test_upload_then_fetch_transcript(client, tmp_path):
     job = wait_for(client, created["id"])
     assert job["status"] == "completed"
     assert job["progress"] == 1
+    assert job["result"]["source"] == "speech.mp3"
     assert job["result"]["segments"][0]["text"] == "chunk 0"
 
     srt = client.get(f"/v1/transcriptions/{created['id']}", params={"format": "srt"})

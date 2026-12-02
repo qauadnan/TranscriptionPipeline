@@ -58,12 +58,19 @@ class Job:
     result: Transcript | None = None
 
     def to_dict(self) -> dict:
+        # The container's declared duration can differ slightly from what actually decodes.
+        if self.status == JobStatus.COMPLETED:
+            progress = 1.0
+        elif self.duration:
+            progress = round(min(self.processed_seconds / self.duration, 1), 3)
+        else:
+            progress = None
         return {
             "id": self.id,
             "status": self.status,
             "filename": self.filename,
             "duration": self.duration,
-            "progress": round(min(self.processed_seconds / self.duration, 1), 3) if self.duration else None,
+            "progress": progress,
             "created_at": self.created_at,
             "error": self.error,
             "result": self.result.to_dict() if self.result else None,
@@ -115,7 +122,7 @@ def create_app(
 
     app = FastAPI(title="Transcription Service", version="1.0.0", lifespan=lifespan)
 
-    def run_job(job_id: str, path: Path, language: str | None) -> None:
+    def run_job(job_id: str, path: Path, language: str | None, filename: str) -> None:
         jobs.update(job_id, status=JobStatus.PROCESSING)
         try:
             transcript = transcribe_file(
@@ -130,6 +137,7 @@ def create_app(
             log.exception("transcription job %s failed", job_id)
             jobs.update(job_id, status=JobStatus.FAILED, error="Internal error during transcription")
         else:
+            transcript.source = filename  # the client's name, not our internal storage key
             jobs.update(job_id, status=JobStatus.COMPLETED, result=transcript)
 
     @app.get("/health")
@@ -163,7 +171,7 @@ def create_app(
 
         job = Job(id=job_id, filename=file.filename or path.name, language=language, duration=round(duration, 3))
         jobs.add(job)
-        executor.submit(run_job, job_id, path, language)
+        executor.submit(run_job, job_id, path, language, job.filename)
         return job.to_dict()
 
     @app.get("/v1/transcriptions/{job_id}", response_model=None)
